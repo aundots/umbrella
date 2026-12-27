@@ -20,12 +20,6 @@ import {
   mergeTimelineWithNowcast,
   nowcastConfidenceBoost,
   resolveDataSource,
-<<<<<<< HEAD
-=======
-  TIMELINE_NOISE_FLOOR,
-  timelinePrecipitatingNow,
-  vilageSlotIsWet,
->>>>>>> 8dd8a7f (변경 내용)
 } from './nowcastBlend.js';
 import {
   applyTerrainAdjust,
@@ -259,7 +253,6 @@ export async function buildLiveRelayReport(
   }
 
   const vilageNow = vilageNowSlot(vilageSlots, now);
-<<<<<<< HEAD
   // Vilage is an hourly forecast whose "wet" flag includes POP probability; only its
   // actual precip categories (PTY / measurable PCP) may speak to current conditions.
   const vilageNowPrecip =
@@ -270,16 +263,6 @@ export async function buildLiveRelayReport(
       nowcast.hsrRateMmH == null || nowcast.hsrRateMmH < HSR_CONFIRM_THRESHOLD;
     // Never let an hourly forecast override a fresh, dry observation + radar.
     if (!(ncstDry && hsrDry)) {
-=======
-  if (vilageNow && vilageSlotIsWet(vilageNow)) {
-    const ncstDry =
-      !isPrecipitating(ncstPrecipType(ncst)) && ncstRn1(ncst) < 0.1;
-    const hsrDry = nowcast.hsrRateMmH == null || nowcast.hsrRateMmH < HSR_PRECIP_THRESHOLD;
-    const vilageObserved =
-      vilageNow.pty !== 'none' || vilageNow.pcpMm >= 0.1;
-    // 실측 강수(PTY/누적)는 ncst·HSR이 잠깐 말라도 유지. POP만 높은 시간대는 초단기가 말랐을 때만 반영.
-    if (vilageObserved || !(ncstDry && hsrDry)) {
->>>>>>> 8dd8a7f (변경 내용)
       if (vilageNow.pty !== 'none') currentType = vilageNow.pty;
       else currentType = 'rain';
       currentRate = Math.max(currentRate, vilageNow.pcpMm);

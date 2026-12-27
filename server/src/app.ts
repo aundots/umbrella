@@ -14,6 +14,7 @@ import { registerLegalRoutes } from './routes/legal.js';
 import { registerCronRoutes } from './routes/cron.js';
 import { registerGeocodeRoutes } from './routes/geocode.js';
 import { registerForecastRoutes } from './routes/forecast.js';
+import { registerRadarRoutes } from './routes/radar.js';
 import { registerTossRoutes } from './routes/toss.js';
 import { persistenceMode } from './db/persistence.js';
 import { isApihubConfigured } from './kma/apihub.js';
@@ -48,6 +49,7 @@ export async function buildApp() {
   registerTossRoutes(app);
   registerCronRoutes(app);
   registerForecastRoutes(app);
+  registerRadarRoutes(app);
 
   app.get('/health', async () => ({
     ok: true,
