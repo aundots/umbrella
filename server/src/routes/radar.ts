@@ -37,7 +37,7 @@ async function fetchRadarImage(tm: string, authKey: string): Promise<CachedImage
   const contentType = response.headers.get('content-type') ?? '';
   const bytes = Buffer.from(await response.arrayBuffer());
   if (!contentType.toLowerCase().startsWith('image/') || bytes.length < 100) {
-    const body = bytes.toString('utf8').slice(0, 500).replace(/[ \\t\\r\\n]+/g, ' ');
+    const body = bytes.toString('utf8').slice(0, 500).replace(/[ \t\r\n]+/g, ' ');
     throw new Error('기상청 레이더 이미지 응답이 아닙니다. ' + (body || contentType || '빈 응답'));
   }
   return { tm, bytes, contentType, expiresAt: Date.now() + CACHE_MS };
@@ -95,7 +95,7 @@ export function registerRadarRoutes(app: FastifyInstance): void {
     if (!authKey) return reply.status(503).send({ error: 'KMA_APIHUB_AUTH_KEY is not set' });
 
     const tm = req.query.tm ?? '';
-    if (!/^\\d{12}$/.test(tm)) {
+    if (!/^\d{12}$/.test(tm)) {
       return reply.status(400).send({ error: 'tm must be YYYYMMDDHHmm (KST)' });
     }
 
