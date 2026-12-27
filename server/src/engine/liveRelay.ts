@@ -16,6 +16,7 @@ import {
   fcstSlotWet,
   HSR_CONFIRM_THRESHOLD,
   HSR_PRECIP_THRESHOLD,
+  TIMELINE_NOISE_FLOOR,
   loadNowcastContext,
   mergeTimelineWithNowcast,
   nowcastConfidenceBoost,
