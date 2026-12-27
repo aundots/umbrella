@@ -78,13 +78,32 @@ export function RadarPanel({ onGestureActive }: RadarPanelProps) {
   panRef.current = pan;
 
   useEffect(() => {
-    fetchRadar()
-      .then((data) => {
+    let active = true;
+    let firstLoad = true;
+
+    const load = async () => {
+      try {
+        const data = await fetchRadar();
+        if (!active) return;
         setFrames(data.frames);
         setIndex(data.latestIndex);
-      })
-      .catch((e) => setError(e instanceof Error ? e.message : '레이더를 불러오지 못했어요'))
-      .finally(() => setLoading(false));
+        setError(null);
+      } catch (e) {
+        if (active && firstLoad) {
+          setError(e instanceof Error ? e.message : '레이더를 불러오지 못했어요');
+        }
+      } finally {
+        if (active) setLoading(false);
+        firstLoad = false;
+      }
+    };
+
+    void load();
+    const timer = setInterval(load, 5 * 60_000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
   }, []);
 
   const setGestureActive = (active: boolean) => {
@@ -181,7 +200,7 @@ export function RadarPanel({ onGestureActive }: RadarPanelProps) {
       ) : error ? (
         <ErrorBanner
           message={error}
-          hint="공공데이터포털에서 「레이더영상 조회서비스」 활용신청 후 다시 시도해 주세요."
+          hint="기상청 API허브에서 「레이더 → 레이더 강수량(HSR) → HSR 분포도」 활용신청과 서버 인증키를 확인해 주세요."
         />
       ) : current ? (
         <>
