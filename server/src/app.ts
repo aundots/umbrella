@@ -19,6 +19,8 @@ import { persistenceMode } from './db/persistence.js';
 import { isApihubConfigured } from './kma/apihub.js';
 import { isMtlsConfigured } from './toss/mtls.js';
 import { ackUserNotifyCampaigns } from './notify/campaigns.js';
+import { fetchRadarFrames, proxyImagePath } from './kma/radar.js';
+import { fetchWithTimeout } from './kma/fetchUtil.js';
 
 /** ~100m — align with app relayKey snap so nearby coords share cache */
 function snapCoord(value: number): number {
@@ -61,6 +63,59 @@ export async function buildApp() {
   registerTossRoutes(app);
   registerCronRoutes(app);
   registerForecastRoutes(app);
+
+  app.get('/radar', async (_req, reply) => {
+    try {
+      const cached = getCached<{ frames: Array<{ time: string; file: string; imageUrl: string; proxyUrl: string }>; latestIndex: number }>('radar:frames');
+      if (cached) return cached;
+
+      const frames = (await fetchRadarFrames()).map((frame) => ({
+        ...frame,
+        proxyUrl: proxyImagePath(frame.file),
+      }));
+      const result = { frames, latestIndex: Math.max(0, frames.length - 1) };
+      if (frames.length > 0) setCache('radar:frames', result);
+      return result;
+    } catch (e) {
+      req.log.error(e);
+      return reply.status(502).send({
+        error: 'Radar fetch failed',
+        message: e instanceof Error ? e.message : 'unknown',
+        hint: '공공데이터포털의 레이더영상 조회서비스 인증과 활용 신청 상태를 확인해 주세요.',
+      });
+    }
+  });
+
+  app.get<{ Querystring: { file?: string } }>('/radar/image', async (req, reply) => {
+    const file = req.query.file ?? '';
+    if (!/^[A-Za-z0-9_-]+\\.png$/i.test(file)) {
+      return reply.status(400).send({ error: 'invalid radar image file' });
+    }
+
+    try {
+      const imageUrl = new URL(
+        file,
+        'http://www.kma.go.kr/repositary/image/rdr/img/',
+      );
+      const upstream = await fetchWithTimeout(imageUrl, undefined, 8_000);
+      if (!upstream.ok) {
+        return reply.status(upstream.status).send({ error: 'Radar image unavailable' });
+      }
+
+      const contentType = upstream.headers.get('content-type') ?? 'image/png';
+      if (!contentType.toLowerCase().startsWith('image/')) {
+        return reply.status(502).send({ error: 'Invalid radar image response' });
+      }
+
+      return reply
+        .header('Cache-Control', 'public, max-age=300')
+        .type(contentType)
+        .send(Buffer.from(await upstream.arrayBuffer()));
+    } catch (e) {
+      req.log.error(e);
+      return reply.status(502).send({ error: 'Radar image proxy failed' });
+    }
+  });
 
   app.get('/health', async () => ({
     ok: true,
