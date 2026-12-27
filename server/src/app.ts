@@ -88,7 +88,7 @@ export async function buildApp() {
 
   app.get<{ Querystring: { file?: string } }>('/radar/image', async (req, reply) => {
     const file = req.query.file ?? '';
-    if (!/^[A-Za-z0-9_-]+\\.png$/i.test(file)) {
+    if (!/^[A-Za-z0-9_-]+\.png$/i.test(file)) {
       return reply.status(400).send({ error: 'invalid radar image file' });
     }
 
