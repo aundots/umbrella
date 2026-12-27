@@ -33,6 +33,19 @@ export async function buildApp() {
   const app = Fastify({ logger: true });
   await app.register(cors, { origin: true });
 
+  app.get('/', async () => ({
+    service: 'umbrella-server',
+    ok: true,
+    message: '우산챙겨 API 서버가 정상 작동 중입니다.',
+    endpoints: {
+      health: '/health',
+      relay: '/relay?lat=37.5665&lng=126.978',
+      relayAll: '/relay/all?userKey=',
+      legalTerms: '/legal/terms',
+      legalPrivacy: '/legal/privacy',
+    },
+  }));
+
   // QStash 등 외부 스케줄러가 보내는 임의/빈 Content-Type POST가 415로 막히지 않도록
   // 미지정 콘텐츠 타입은 본문 없이 통과 (application/json 등 구체 파서가 우선 적용됨)
   app.addContentTypeParser('*', (_req, payload, done) => {
